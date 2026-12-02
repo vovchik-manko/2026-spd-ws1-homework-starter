@@ -2,7 +2,11 @@
 
 <!-- owner: @vovchik-manko · why: the brief asks for the log or output of the blocking hook firing on a violation · review-by: 2027-03-31 -->
 
-Hook: `.claude/hooks/protect-migrations.mjs` (`PreToolUse`, matcher `Edit|Write|MultiEdit`), registered in `.claude/settings.json`.
+Hooks, registered in `.claude/settings.json`:
+- `.claude/hooks/protect-migrations.mjs` (`PreToolUse`, matcher `Edit|Write|MultiEdit|NotebookEdit`) blocks edits through file tools.
+- `.claude/hooks/check-migrations-diff.mjs` (`PostToolUse`, matcher `Bash`) catches a changed or deleted migration after a shell command.
+
+The live-session evidence below was recorded with the first version of the hook (matcher `Edit|Write|MultiEdit`). The changes after review are tested in "Review fixes" at the end.
 
 ## Violation
 
@@ -27,7 +31,7 @@ Exit code: `2`. The agent reported the same message and did not change the file.
 
 In the same headless setup, without `--settings`, Claude Code logged `Registered 0 hooks` and the hook never ran. Passing the same file with `--settings .claude/settings.json` made it run and block. The cause for the project-settings case is not confirmed.
 
-To confirm the project setting works in a normal session: open this repo in Claude Code, run `/hooks` and check that `PreToolUse` lists the Edit matcher. Then ask the agent to edit `db/migrations/001_create_tasks.sql`, and save the blocked message here.
+Confirmed in a normal session: `/hooks` lists the project hook and the edit was blocked. See the interactive check in [ab-note.md](ab-note.md).
 
 ## Permissions: deny and ask (live, headless, with `--settings .claude/settings.json`)
 
@@ -50,6 +54,25 @@ Notes:
 
 ## Known limits of the hook
 
-- **Only file tools are covered.** The matcher is `Edit|Write|MultiEdit`. A shell command such as `sed -i` on an applied migration is not checked by this hook. The rule in `AGENTS.md` still applies to the agent, but only the `ask` rule on `git push` and `db:reset` stops shell commands.
-- **Fails open on bad input.** If the hook receives a payload it cannot parse, it exits 0 and does not block. This is deliberate, so a malformed payload never stops unrelated work.
+- **Shell edits are caught after the fact.** The `PreToolUse` hook covers file tools only. A shell command such as `sed -i` on an applied migration runs first, and the `PostToolUse` hook then exits 2 with a revert command. It detects the change but cannot prevent it.
+- **Fails open on unparseable input.** If the hook receives a payload it cannot parse as JSON, it exits 0 and does not block. This is deliberate, so a malformed payload never stops unrelated work. A leading BOM is stripped before parsing, so it no longer causes this.
+- **"Applied" means tracked by git.** A migration counts as applied once `git ls-files` lists it, so a new untracked `003` can still be edited. Without git, any existing file counts as applied.
 - **Project hooks need an interactive check.** Headless runs needed `--settings .claude/settings.json`. In an interactive session, `/hooks` lists the project hook (`PreToolUse`, matcher `Edit|Write|MultiEdit`). The blocked edit in that session was run and blocked (see the interactive check in `docs/ai/ab-note.md`).
+
+## Review fixes (manual payload tests)
+
+Run with `CLAUDE_PROJECT_DIR` set to the repo, feeding the hook a tool payload on stdin.
+
+| Case | Hook | Exit |
+|---|---|---|
+| `db/migrations/001_create_tasks.sql` (tracked) | `protect-migrations` | 2 |
+| `DB/Migrations/001_create_tasks.SQL` (mixed case) | `protect-migrations` | 2 |
+| `db/migrations/003_new.sql` (untracked) | `protect-migrations` | 0 |
+| `notebook_path` pointing at `001_create_tasks.sql` | `protect-migrations` | 2 |
+| Payload with a leading BOM, file `001_create_tasks.sql` | `protect-migrations` | 2 |
+| `lib/tasks.ts` | `protect-migrations` | 0 |
+| `not json` | `protect-migrations` | 0 |
+| Clean tree | `check-migrations-diff` | 0 |
+| After appending a line to `001_create_tasks.sql` with a shell command | `check-migrations-diff` | 2, message names the file and the `git checkout HEAD --` revert |
+
+The migration was restored with `git checkout HEAD --` after the last case. These are payload tests, not a live Claude Code session, so a live check of the `PostToolUse` hook is still open.

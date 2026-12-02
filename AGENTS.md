@@ -18,8 +18,8 @@ Run `npm test` and `npm run typecheck` before you say a change is done.
 
 - Never edit a migration that has already been applied. Add a new file in `db/migrations/` instead.
 - Business rules live in `lib/tasks.ts`. Route handlers in `app/api/**` only translate errors to HTTP status codes.
-- Task titles are 1..120 characters. Estimates, when present, are whole hours 1..40.
-- Task status moves only `todo → doing → done`; `done` is final.
+- Task titles are 1..120 characters. Estimates, when present, are whole hours 1..40 (target: `createTask` still accepts fractions such as `1.5`; fixing that is TASK-7).
+- Task status moves `todo → doing → done`, and `doing` may go back to `todo`; `done` is final.
 - Never read `.env` or other files that hold secrets.
 
 ## Where things are

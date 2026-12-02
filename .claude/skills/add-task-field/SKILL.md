@@ -10,7 +10,7 @@ Follow the steps in order. Stop and ask if a step does not fit the ticket.
 
 1. **Read the ticket and the acceptance criteria.** Note the exact allowed values and the exact error message.
 2. **Add the column.** If the field needs storage, add a new migration file in `db/migrations/` (see the migrations rule). Do not edit an applied migration.
-3. **Change the domain.** In `lib/tasks.ts`, update the `Task` interface, the input type of `createTask`, the validation in `createTask`, and `toTask`. Throw `RuleViolation` for a rejected value.
+3. **Change the domain.** In `lib/tasks.ts`, update the `Task` interface, the input type of `createTask`, the validation in `createTask`, the `insert` statement in `createTask` (columns and values, or the new field is never written), and `toTask`. Throw `RuleViolation` for a rejected value.
 4. **Keep the route thin.** In `app/api/tasks/route.ts`, `RuleViolation` must map to 422 and nothing else. Do not add validation there.
 5. **Write one test per acceptance case** in `lib/tasks.test.ts`: each accepted value, each rejected value with its message, and the case where the field is omitted.
 6. **Run the checks.** `npm test` and `npm run typecheck` must both pass.

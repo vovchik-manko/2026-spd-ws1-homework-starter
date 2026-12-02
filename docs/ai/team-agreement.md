@@ -11,9 +11,9 @@ Levels: **L0** no agent · **L1** agent suggests, human writes · **L2** agent w
 
 | Change type | Level | Evidence that earns this level | Who signs off |
 |---|---|---|---|
-| Unit tests in `lib/tasks.test.ts` only | L3 | New test fails on the old code and passes on the new one, shown in [docs/evidence/HW-1.1/unit-tests.md](docs/evidence/HW-1.1/unit-tests.md); `npm test` green | PR reviewer |
+| Unit tests in `lib/tasks.test.ts` only | L3 | New test fails on the old code and passes on the new one, shown in [docs/evidence/HW-1.1/unit-tests.md](../evidence/HW-1.1/unit-tests.md); `npm test` green | PR reviewer |
 | Business rule in `lib/tasks.ts` (e.g. estimate validation) | L3 | One unit test per acceptance case; `npm test` and `npm run typecheck` green with exit 0; the acceptance test fails before the change (same evidence file) | PR reviewer |
-| API route change in `app/api/**` | L2 | Agent writes, human reviews every line; a test per status code (201, 422) | Harness owner |
+| API route change in `app/api/**` | L2 | Agent writes, human reviews every line; a test per status code (201, 400, 422) | Harness owner |
 | New DB migration in `db/migrations/` | L2 | Migration applies on a fresh database (`openDb(":memory:")` in a test); a rollback note in the PR | Harness owner |
 | Editing an applied migration in `db/migrations/` | L0 | Blocked by the `PreToolUse` hook (see `.claude/settings.json`) | — |
 | UI changes | L1 | No automated check exists yet, so the human writes the code | Any team member |
